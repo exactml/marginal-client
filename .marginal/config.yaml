@@ -5,6 +5,19 @@ review:
   max_comments: 8
   max_prompt_tokens: 100000
   tone: concise
+  levels:
+    deep:
+      model: reviewer
+      effort: high
+      rules:
+        - outside_callers: true
+    light:
+      model: light_reviewer
+      effort: low
+      rules:
+        - paths: ["docs/*", "*.md", "*.rst"]
+        - paths: ["tests/*"]
+          max_changed_lines: 50
 context:
   git_history: true
   code_graph: true
@@ -18,6 +31,9 @@ models:
   reviewer:
     provider: anthropic
     model: claude-sonnet-5
+  light_reviewer:
+    provider: anthropic
+    model: claude-haiku-5-5
 policies:
   - .marginal/policies/money.md
   - .marginal/policies/testing.md
