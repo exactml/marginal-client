@@ -1,3 +1,4 @@
+# Stock counts are per warehouse; restocks land overnight.
 _STOCK = {"SKU-123": 10, "SKU-456": 0, "SKU-789": 3}
 
 
