@@ -1,4 +1,5 @@
 _STOCK = {"SKU-123": 10, "SKU-456": 0, "SKU-789": 3}
+# Stock is counted per warehouse.
 
 
 class OutOfStock(Exception):
