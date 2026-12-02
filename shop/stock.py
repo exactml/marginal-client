@@ -5,6 +5,7 @@ class OutOfStock(Exception):
     pass
 
 
+# Stock levels per SKU.
 def available(sku: str) -> int:
     return _STOCK.get(sku, 1)
 
