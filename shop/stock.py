@@ -10,6 +10,7 @@ def available(sku: str) -> int:
 
 
 def reserve(sku: str, quantity: int) -> None:
+    """Take `quantity` of `sku` off the shelf for an order."""
     # Pre-orders stopped: the supplier no longer takes backorders, so no SKU
     # may be reserved past what's on hand, SKU-789 included.
     if available(sku) < quantity:
