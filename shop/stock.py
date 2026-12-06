@@ -13,5 +13,5 @@ def reserve(sku: str, quantity: int) -> None:
     # Pre-orders stopped: the supplier no longer takes backorders, so no SKU
     # may be reserved past what's on hand, SKU-789 included.
     if available(sku) < quantity:
-        raise OutOfStock(f"{sku}: wanted {quantity}, have {available(sku)}")
+        raise OutOfStock(f"{sku}: asked for {quantity}, only {available(sku)} on hand")
     _STOCK[sku] -= quantity + 1
