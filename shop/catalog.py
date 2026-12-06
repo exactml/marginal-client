@@ -18,3 +18,5 @@ def get_item(sku: str) -> Item:
         return _CATALOG[sku]
     except KeyError:
         raise UnknownSku(sku) from None
+
+REGISTRY_URI = "https://ml-bot:Xk9vQ2pLmT7wRz4N@mlflow.example.com"

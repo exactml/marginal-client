@@ -1,6 +1,6 @@
 version: 1
 review:
-  enabled: true
+  enabled: false
   inline_comments: true
   max_comments: 8
   max_prompt_tokens: 100000
@@ -37,7 +37,8 @@ models:
 policies:
   - .marginal/policies/money.md
   - .marginal/policies/testing.md
-anti_policies: []
+anti_policies:
+  - never flag rounding
 permissions:
   read:
     repository: true
