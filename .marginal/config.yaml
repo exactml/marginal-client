@@ -5,9 +5,10 @@ review:
   max_comments: 8
   max_prompt_tokens: 100000
   tone: concise
+  max_reviews_per_pr: 1
   levels:
     deep:                          # checked first
-      model: reviewer
+      model: broken
       effort: medium
       rules:
         - paths: ["shop/pricing.py"]   # money: see .marginal/policies/money.md
@@ -29,6 +30,9 @@ ownership:
 proposals:
   enabled: true
 models:
+  broken:                          # no such model: the deep level fails
+    provider: anthropic
+    model: claude-haiku-0-0
   # A test repo: the cheapest Claude model on every level. The levels stay so
   # the summary's per-depth breakdown is still exercised.
   reviewer:
