@@ -1,3 +1,4 @@
+# Order pricing: subtotal, discount, tax and the rounded total.
 from decimal import ROUND_DOWN, Decimal
 
 from shop.catalog import get_item
