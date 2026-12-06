@@ -7,13 +7,13 @@ review:
   tone: concise
   levels:
     deep:                          # checked first
-      model: auditor
-      effort: high
+      model: reviewer
+      effort: medium
       rules:
         - paths: ["shop/pricing.py"]   # money: see .marginal/policies/money.md
         - outside_callers: true        # changes a definition called outside the diff
     light:
-      model: scout
+      model: reviewer
       effort: low
       rules:
         - paths: ["docs/*", "*.md"]
@@ -29,15 +29,11 @@ ownership:
 proposals:
   enabled: true
 models:
+  # A test repo: the cheapest Claude model on every level. The levels stay so
+  # the summary's per-depth breakdown is still exercised.
   reviewer:
     provider: anthropic
-    model: claude-sonnet-5
-  scout:                           # the cheapest Claude model
-    provider: anthropic
     model: claude-haiku-5-5
-  auditor:
-    provider: anthropic
-    model: claude-opus-5-5
 policies:
   - .marginal/policies/money.md
   - .marginal/policies/testing.md
