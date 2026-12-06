@@ -5,6 +5,20 @@ review:
   max_comments: 8
   max_prompt_tokens: 100000
   tone: concise
+  levels:
+    deep:                          # checked first
+      model: auditor
+      effort: high
+      rules:
+        - paths: ["shop/pricing.py"]   # money: see .marginal/policies/money.md
+        - outside_callers: true        # changes a definition called outside the diff
+    light:
+      model: scout
+      effort: low
+      rules:
+        - paths: ["docs/*", "*.md"]
+        - paths: ["tests/*"]
+          max_changed_lines: 50        # small test changes
 context:
   git_history: true
   code_graph: true
@@ -17,7 +31,13 @@ proposals:
 models:
   reviewer:
     provider: anthropic
+    model: claude-sonnet-5
+  scout:                           # the cheapest Claude model
+    provider: anthropic
     model: claude-haiku-5-5
+  auditor:
+    provider: anthropic
+    model: claude-opus-5-5
 policies:
   - .marginal/policies/money.md
   - .marginal/policies/testing.md
