@@ -17,7 +17,7 @@ proposals:
 models:
   reviewer:
     provider: anthropic
-    model: claude-sonnet-5
+    model: claude-haiku-5-5
 policies:
   - .marginal/policies/money.md
   - .marginal/policies/testing.md
