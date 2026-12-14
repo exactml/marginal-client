@@ -1,0 +1,55 @@
+name: scip-proof
+
+# prove-it for marginal-action's `clean` input: build a SCIP index, run the
+# action, and check whether the review's code graph came from the index.
+# prove-it/scip-keep-* PRs pass clean: false, prove-it/scip-wipe-* the default.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  review:
+    if: startsWith(github.head_ref, 'prove-it/scip-')
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: write
+    env:
+      CLEAN: ${{ startsWith(github.head_ref, 'prove-it/scip-keep') && 'false' || 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Same interpreter the action sets up, so its unpinned pip install finds
+      # this unreleased marginal (the SCIP reader isn't on PyPI yet) and keeps it.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install "marginal-review[anthropic,openai] @ git+https://github.com/exactml/marginal@master" .
+
+      - name: Build the SCIP index
+        run: |
+          npx -y @sourcegraph/scip-python index . --project-name shop
+          git rev-parse HEAD > index.scip.commit
+          ls -la index.scip
+
+      - uses: exactml/marginal-action@feat/keep-prebuilt-index
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          clean: ${{ env.CLEAN }}
+
+      - name: What the review's graph saw
+        run: |
+          marginal --version
+          python - <<'PY'
+          from pathlib import Path
+          from marginal.graph.build import build_graph
+          print("clean:", "${{ env.CLEAN }}", "| index.scip present:", Path("index.scip").is_file())
+          # What the review saw, then the name-match graph as a baseline.
+          for label, index in (("workspace", "index.scip"), ("no index", None)):
+              graph = build_graph(".", index)
+              for name, d in sorted(graph.definitions.items()):
+                  if name.split("/")[-1].split(".")[-1] == "price_of":
+                      sites = [f"{s.file}:{s.line}" for s in graph.callers.get(name, [])]
+                      print(f"{label}: {name} @ {d.file}:{d.line_start}-{d.line_end} callers={sites}")
+          PY

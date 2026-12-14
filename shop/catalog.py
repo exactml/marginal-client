@@ -18,3 +18,7 @@ def get_item(sku: str) -> Item:
         return _CATALOG[sku]
     except KeyError:
         raise UnknownSku(sku) from None
+
+
+def price_of(sku: str) -> Decimal:
+    return get_item(sku).unit_price
