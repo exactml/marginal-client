@@ -1,9 +1,14 @@
+"""Money helpers."""
+
+CURRENCY = "USD"
+
+
 def total(order):
     return sum(order)
 
 
 def line_sum(order):
-    return sum(order)
+    return round(sum(order), 2)
 
 
 def rate(currency):

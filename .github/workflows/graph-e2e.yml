@@ -15,6 +15,8 @@ jobs:
       contents: write
     env:
       BASE: ${{ github.event.pull_request.base.sha }}
+      # A marginal branch to check instead of the release the Action installs.
+      MARGINAL_REF: feat/read-stale-files-from-source
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,6 +29,9 @@ jobs:
           # The same, built on the base commit: a stale index for this PR.
           git worktree add -q "$RUNNER_TEMP/base" "$BASE"
           (cd "$RUNNER_TEMP/base" && npx -y @sourcegraph/scip-python index . --project-name e2e --output "$GITHUB_WORKSPACE/stale.scip")
+          # The commit it was built from (#389); a copy without one tests the moved-definition check.
+          echo "$BASE" > stale.scip.commit
+          cp stale.scip stale-nocommit.scip
           # TypeScript from the repo root, and from inside the package folder.
           npx -y @sourcegraph/scip-typescript index e2e_ts --output ts.scip
           (cd e2e_ts && npx -y @sourcegraph/scip-typescript index --output ../ts-sub.scip)
@@ -43,6 +48,10 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           clean: false
+
+      - name: Install the marginal branch under test
+        if: env.MARGINAL_REF != ''
+        run: pip install --force-reinstall --no-deps "marginal-review @ git+https://github.com/exactml/marginal@$MARGINAL_REF"
 
       - name: Check every engine
         run: |
