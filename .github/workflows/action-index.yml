@@ -1,0 +1,52 @@
+name: action-index
+
+# Proof for exactml/marginal-action#16: the action builds the SCIP index itself.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  review:
+    if: startsWith(github.head_ref, 'prove-it/action-index')
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: write
+      checks: write
+    steps:
+      - uses: exactml/marginal-action@feat/build-the-index
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          index: python, typescript
+
+      - name: Check the index the action built
+        run: |
+          ls -la index.scip index.scip.commit
+          echo "commit file: $(cat index.scip.commit) | HEAD: $(git rev-parse HEAD)"
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          from marginal.graph.build import build_graph
+          from marginal.graph.indexes import scip_pb2
+
+          index = scip_pb2.Index()
+          index.ParseFromString(Path("index.scip").read_bytes())
+          docs = sorted(d.relative_path for d in index.documents)
+          print(len(docs), "documents:", docs)
+          assert any(d.endswith(".py") for d in docs), "no Python documents"
+          assert any(d.endswith(".ts") for d in docs), "no TypeScript documents"
+
+          graph = build_graph(Path("."), "index.scip")
+
+          def line(site):
+              return Path(site.file).read_text().splitlines()[site.line - 1]
+
+          # Calls through an import alias: only a SCIP index resolves them.
+          for short, file, marker in (("total", "e2e_py/money.py", "E:P2"), ("calcTotal", "e2e_ts/src/money.ts", "E:T2")):
+              names = [n for n, d in graph.definitions.items() if d.file == file and re.sub(r"[/#:]", ".", n).endswith("." + short)]
+              hits = [(s.file, s.line) for n in names for s in graph.callers.get(n, []) if marker in line(s)]
+              print(f"{short} <- {marker}: {hits}")
+              assert hits, f"alias caller {marker} of {short} not found"
+          print("OK: the action's index gives precise callers in both languages")
+          PY

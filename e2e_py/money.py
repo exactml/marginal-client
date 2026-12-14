@@ -1,5 +1,5 @@
 def total(order):
-    return sum(order)
+    return round(sum(order), 2)
 
 
 def line_sum(order):
@@ -7,7 +7,7 @@ def line_sum(order):
 
 
 def rate(currency):
-    return 1.0
+    return 1.00
 
 
 class Order:
