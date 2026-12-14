@@ -24,7 +24,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - run: pip install "marginal-review[anthropic,openai] @ git+https://github.com/exactml/marginal@master" .
+      # No scip/ts extras here: the action's own install must bring them.
+      # The project's deps, not `pip install .`, which leaves a build/ copy the graph would read.
+      - run: pip install "marginal-review[anthropic] @ git+https://github.com/exactml/marginal@master" "pydantic>=2" "requests==2.32.3"
 
       - name: Build the SCIP index
         run: |
