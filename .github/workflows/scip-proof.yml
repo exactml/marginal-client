@@ -25,8 +25,9 @@ jobs:
         with:
           python-version: "3.11"
       # No scip/ts extras here: the action's own install must bring them.
-      # The project's deps, not `pip install .`, which leaves a build/ copy the graph would read.
-      - run: pip install "marginal-review[anthropic] @ git+https://github.com/exactml/marginal@master" "pydantic>=2" "requests==2.32.3"
+      # `pip install .` on purpose: its untracked build/ copy must stay out of the graph (marginal#398).
+      - run: pip install "marginal-review[anthropic] @ git+https://github.com/exactml/marginal@fix/graph-skip-untracked-build-files" .
+      - run: ls build/lib/shop/catalog.py
 
       - name: Build the SCIP index
         run: |
