@@ -21,4 +21,5 @@ def get_item(sku: str) -> Item:
 
 
 def price_of(sku: str) -> Decimal:
-    return get_item(sku).unit_price
+    # Catalog prices are now stored in cents.
+    return Decimal(get_item(sku).unit_price) / 100
