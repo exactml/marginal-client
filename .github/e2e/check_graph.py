@@ -6,8 +6,7 @@ root, with the indexes the workflow builds:
 
     python .github/e2e/check_graph.py BASE_SHA
 
-Exits 1 if any case that should work doesn't. Known bugs are listed as KNOWN and
-never fail the run; one that no longer reproduces is printed as FIXED?.
+Exits 1 if any case that should work doesn't.
 """
 
 import re
@@ -128,18 +127,21 @@ if patch:
     ok = "line_sum" in fresh and {MARKS["P1"], MARKS["N1"]} <= fresh["line_sum"]
     report("PASS" if ok else "FAIL", "[scip-py] review path: PR's change to line_sum -> its callers P1 + N1", str(fresh.get("line_sum")))
 
-    # Known bugs: they should reproduce until fixed; they never fail this run.
     near = sorted(set(fresh) - {"line_sum"})
-    report("KNOWN" if near else "FIXED?", "[diff] a hunk's 3 context lines count as changed: untouched neighbours flagged", str(near))
-    stale = changed(build_graph(ROOT, "stale.scip"))
-    report("KNOWN" if stale != fresh else "FIXED?", "[stale index] base-built index gives other changed definitions/callers than a fresh one (#389)",
-           f"only stale={ {k: sorted(v - fresh.get(k, set())) for k, v in stale.items() if v - fresh.get(k, set())} } only fresh={ {k: sorted(v - stale.get(k, set())) for k, v in fresh.items() if v - stale.get(k, set())} }")
-    bug = not calls(build_graph(ROOT, "stale.scip"), PY, "line_sum", "N1")
-    report("KNOWN" if bug else "FIXED?", "[stale index] call from a file added after the index is lost (line match in _mix)")
+    report("PASS" if not near else "FAIL", "[diff] context lines don't count: only line_sum is changed (#402)", str(near))
+    for index in ("stale.scip", "stale-nocommit.scip"):
+        graph = build_graph(ROOT, index)
+        stale = changed(graph)
+        report("PASS" if stale == fresh else "FAIL", f"[{index}] base-built index gives the same changed definitions and callers as a fresh one (#389)",
+               f"only stale={ {k: sorted(v - fresh.get(k, set())) for k, v in stale.items() if v - fresh.get(k, set())} } only fresh={ {k: sorted(v - stale.get(k, set())) for k, v in fresh.items() if v - stale.get(k, set())} }")
+        report("PASS" if calls(graph, PY, "line_sum", "N1") else "FAIL", f"[{index}] call from a file the PR adds is found (#389)")
+        for case, short, marker in (("P2 alias", "total", "P2"), ("P3a Order.save", "Order.save", "P3a")):
+            report("PASS" if calls(graph, PY, short, marker) else "FAIL", f"[{index}] precise {case} caller into the changed file is kept (#389)")
 
 sub = build_graph(ROOT, "ts-sub.scip")
-bug = not calls(sub, TS, "calcTotal", "T2")
-report("KNOWN" if bug else "FIXED?", "[subfolder index] scip-typescript run inside e2e_ts/ is silently ignored (project_root)")
+for label, file, short, marker, expected in TS_CASES:
+    got = calls(sub, file, short, marker)
+    report("PASS" if got == expected["scip-ts"] else "FAIL", f"[ts-sub.scip] {label}: index built inside e2e_ts/ is read (#403)", f"want={expected['scip-ts']} got={got}")
 
 print(f"\n{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)
