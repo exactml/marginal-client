@@ -1,5 +1,5 @@
 def total(order):
-    return sum(order)
+    return round(sum(order), 2)
 
 
 def line_sum(order):
