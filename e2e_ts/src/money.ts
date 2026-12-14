@@ -1,5 +1,5 @@
 export function calcTotal(order: number[]): number {
-  return order.reduce((a, b) => a + b, 0);
+  return Math.round(order.reduce((a, b) => a + b, 0));
 }
 
 export const rate = (currency: string): number => 1;
