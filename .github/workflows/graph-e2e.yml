@@ -1,0 +1,52 @@
+name: graph-e2e
+
+# End-to-end checks of marginal's code graph (ast, tree-sitter, SCIP) with the
+# released marginal-review that marginal-action@v1 installs.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  graph:
+    if: startsWith(github.head_ref, 'prove-it/graph-e2e')
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      contents: write
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Build the indexes
+        run: |
+          # Fresh Python index on this checkout; the review reads it as index.scip.
+          npx -y @sourcegraph/scip-python index . --project-name e2e --output index.scip
+          # The same, built on the base commit: a stale index for this PR.
+          git worktree add -q "$RUNNER_TEMP/base" "$BASE"
+          (cd "$RUNNER_TEMP/base" && npx -y @sourcegraph/scip-python index . --project-name e2e --output "$GITHUB_WORKSPACE/stale.scip")
+          # TypeScript from the repo root, and from inside the package folder.
+          npx -y @sourcegraph/scip-typescript index e2e_ts --output ts.scip
+          (cd e2e_ts && npx -y @sourcegraph/scip-typescript index --output ../ts-sub.scip)
+          ls -la *.scip
+
+      - name: Leave untracked build output behind
+        run: |
+          mkdir -p build/lib/e2e_py e2e_ts/dist
+          cp e2e_py/money.py build/lib/e2e_py/money.py
+          cp e2e_ts/src/money.js e2e_ts/dist/money.js
+
+      - uses: exactml/marginal-action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          clean: false
+
+      - name: Check every engine
+        run: |
+          marginal --version
+          pip show marginal-review | grep -E "^(Version|Location)"
+          python -c "import google.protobuf, tree_sitter; print('protobuf', google.protobuf.__version__, '| tree-sitter ok')"
+          python .github/e2e/check_graph.py "$BASE"
