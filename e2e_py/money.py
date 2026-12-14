@@ -7,7 +7,7 @@ def line_sum(order):
 
 
 def rate(currency):
-    return 1.0
+    return 1.00
 
 
 class Order:
